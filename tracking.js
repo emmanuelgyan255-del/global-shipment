@@ -1,3 +1,4 @@
+
 import './style.css';
 import { supabase } from './supabase.js';
 
@@ -204,6 +205,7 @@ function renderStorage(data) {
 
   const paymentProgress =
     totalFee > 0 ? Math.min((amountPaid / totalFee) * 100, 100) : 0;
+
   app.innerHTML = `
     <style>
       .storage-page {
@@ -358,35 +360,32 @@ function renderStorage(data) {
         font-size: 12px;
         font-weight: bold;
       }
-      
-      /* Stored */
+
       .storage-status.stored,
       .storage-status.in-storage {
         background: rgba(34,197,94,.15);
         color: #86efac;
         border-color: rgba(34,197,94,.4);
       }
-      
-      /* Processing */
+
       .storage-status.processing {
         background: rgba(59,130,246,.15);
         color: #93c5fd;
         border-color: rgba(59,130,246,.4);
       }
-      
-      /* Pending collection */
+
       .storage-status.pending-collection {
         background: rgba(216,182,109,.16);
         color: #f0d28e;
         border-color: rgba(216,182,109,.45);
       }
-      
-      /* Collected */
+
       .storage-status.collected {
         background: rgba(148,163,184,.15);
         color: #cbd5e1;
         border-color: rgba(148,163,184,.4);
       }
+
       .storage-print-button {
         display: inline-block;
         margin-top: 20px;
@@ -401,31 +400,32 @@ function renderStorage(data) {
         cursor: pointer;
         transition: .2s ease;
       }
-      
+
       .storage-print-button:hover {
         background: #edcf8e;
       }
+
       @media print {
         body {
           background: white !important;
         }
-      
+
         .storage-header,
         .storage-print-button,
         .storage-footer {
           display: none !important;
         }
-      
+
         .storage-page {
           background: white !important;
         }
-      
+
         .storage-card {
           box-shadow: none !important;
           border: 1px solid #ddd !important;
           break-inside: avoid;
         }
-      
+
         .storage-container {
           max-width: 100% !important;
           margin: 0 !important;
@@ -757,6 +757,25 @@ function renderStorage(data) {
                 dateOnly(data.expected_collection_date)
               )}</strong>
             </div>
+
+            <div class="storage-detail-row">
+              <span>Depositor's Name</span>
+              <strong>${escapeHTML(data.depositor_name || 'Not provided')}</strong>
+            </div>
+
+            <div class="storage-detail-row">
+              <span>Item Weight</span>
+              <strong>${
+                data.item_weight == null
+                  ? 'Not provided'
+                  : escapeHTML(data.item_weight) + ' kg'
+              }</strong>
+            </div>
+
+            <div class="storage-detail-row">
+              <span>Purpose of Storage</span>
+              <strong>${escapeHTML(data.storage_purpose || 'Not provided')}</strong>
+            </div>
           </section>
         </div>
 
@@ -973,7 +992,6 @@ async function loadShipment() {
         margin-bottom: 8px;
       }
 
-
       .tracking-overview {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -1143,7 +1161,6 @@ async function loadShipment() {
           <p>View the latest recorded information about your shipment.</p>
         </div>
 
-        
         <div class="tracking-overview">
 
           <section class="tracking-card">
@@ -1215,7 +1232,6 @@ async function loadShipment() {
           </section>
 
         </div>
-
 
         <section class="tracking-card">
           <h2>Shipment Journey</h2>
