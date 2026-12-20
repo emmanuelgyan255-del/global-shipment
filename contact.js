@@ -1,3 +1,4 @@
+
 import './style.css';
 
 const app = document.getElementById('app');
@@ -254,9 +255,9 @@ app.innerHTML = `
       </div>
 
       <nav>
-        <a href="/">Home</a>
-        <a href="/#services">Our Services</a>
-        <a href="/tracking.html">Track Record</a>
+        <a href="./">Home</a>
+        <a href="./#home-services">Our Services</a>
+        <a href="./tracking.html">Track Record</a>
       </nav>
     </div>
   </header>
