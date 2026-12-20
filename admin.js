@@ -1,3 +1,4 @@
+
 import './style.css';
 import { supabase } from './supabase.js';
 
@@ -8,6 +9,12 @@ let storageRecords = [];
 
 const facilityImage =
   'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1800&q=85';
+
+const storagePurposes = [
+  'Safekeeping',
+  'Long-term storage',
+  'Temporary storage pending collection',
+];
 
 function addStyles() {
   if (document.getElementById('vaultAdminStyles')) return;
@@ -69,9 +76,13 @@ function addStyles() {
       display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
       gap:15px; margin-top:22px;
     }
+    .vault-form label, #storageEditForm label {
+      display:block; font-size:13px; color:#344256;
+    }
     .vault-input {
       width:100%; padding:13px; border:1px solid #dce1e8;
       border-radius:6px; background:#fff; color:#172337;
+      margin-top:7px;
     }
     .vault-input:focus { outline:2px solid #d7b66f; border-color:#c8a45d; }
     .vault-primary {
@@ -81,7 +92,7 @@ function addStyles() {
     .vault-primary:hover { background:#233c5c; }
     .vault-gold { color:#c8a45d; }
     .vault-table-wrap { overflow-x:auto; margin-top:18px; }
-    .vault-table { width:100%; border-collapse:collapse; min-width:650px; }
+    .vault-table { width:100%; border-collapse:collapse; min-width:950px; }
     .vault-table th { background:#f4f6f8; color:#687487; font-size:11px; text-transform:uppercase; letter-spacing:.7px; text-align:left; }
     .vault-table th, .vault-table td { padding:15px 12px; border-bottom:1px solid #edf0f3; }
     .vault-table td { font-size:13px; }
@@ -200,7 +211,7 @@ async function renderDashboard() {
 
   shipments = data || [];
 
-  const { data: storageData, error: storageError } = await supabase
+  const { data: storageData } = await supabase
     .from('storage_records')
     .select('*')
     .order('received_at', { ascending: false });
@@ -246,157 +257,183 @@ async function renderDashboard() {
       </section>
 
       <section class="vault-section">
-      <h2>Secure Storage Vault</h2>
-      <p class="vault-muted">
-        Register customers' assets, manage storage charges and track payments.
-      </p>
+        <h2>Secure Storage Vault</h2>
+        <p class="vault-muted">
+          Register customers' assets, manage storage charges and track payments.
+        </p>
 
-    
-<form id="storageForm" class="vault-form">
+        <form id="storageForm" class="vault-form">
 
-<label>
-  Customer Full Name
-  <input name="customer_name" placeholder="Customer full name" required class="vault-input">
-</label>
+          <label>
+            Customer Full Name
+            <input name="customer_name" placeholder="Customer full name" required class="vault-input">
+          </label>
 
-<label>
-  Customer Email
-  <input name="customer_email" type="email" placeholder="Customer email" class="vault-input">
-</label>
+          <label>
+            Customer Email
+            <input name="customer_email" type="email" placeholder="Customer email" class="vault-input">
+          </label>
 
-<label>
-  Asset Name
-  <input name="item_name" placeholder="e.g. Gold jewellery" required class="vault-input">
-</label>
+          <label>
+            Depositor's Full Name
+            <input name="depositor_name" placeholder="Full name of person depositing the item" required class="vault-input">
+          </label>
 
-<label>
-  Quantity
-  <input name="quantity" type="number" min="1" placeholder="Quantity" required class="vault-input">
-</label>
+          <label>
+            Asset Name
+            <input name="item_name" placeholder="e.g. Gold jewellery" required class="vault-input">
+          </label>
 
-<label>
-  Asset Description
-  <input name="description" placeholder="Optional description" class="vault-input">
-</label>
+          <label>
+            Item Weight (kg)
+            <input name="item_weight" type="number" min="0.001" step="0.001" placeholder="e.g. 2.500" required class="vault-input">
+          </label>
 
-<label>
-  Payment Currency
-  <select name="currency" class="vault-input" required>
-    <option value="USD">USD — US Dollar ($)</option>
-    <option value="GBP">GBP — British Pound (£)</option>
-    <option value="EUR">EUR — Euro (€)</option>
-  </select>
-</label>
+          <label>
+            Purpose of Storage
+            <select name="storage_purpose" class="vault-input" required>
+              <option value="">Select purpose</option>
+              ${storagePurposes.map((purpose) => `
+                <option value="${escapeHTML(purpose)}">${escapeHTML(purpose)}</option>
+              `).join('')}
+            </select>
+          </label>
 
-<label>
-  Total Storage Fee
-  <input name="storage_fee" type="number" min="0" step="0.01" placeholder="Enter total fee" required class="vault-input">
-</label>
+          <label>
+            Quantity
+            <input name="quantity" type="number" min="1" placeholder="Quantity" required class="vault-input">
+          </label>
 
-<label>
-  Amount Paid
-  <input name="amount_paid" type="number" min="0" step="0.01" placeholder="Enter amount paid" value="0" required class="vault-input">
-</label>
+          <label>
+            Asset Description
+            <input name="description" placeholder="Optional description" class="vault-input">
+          </label>
 
-<label>
-  Amount Owing
-  <input id="storageBalance" type="text" placeholder="Calculated automatically" readonly class="vault-input">
-</label>
+          <label>
+            Payment Currency
+            <select name="currency" class="vault-input" required>
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="GBP">GBP — British Pound (£)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+            </select>
+          </label>
 
-<label>
-  Billing Arrangement
-  <select name="billing_cycle" class="vault-input">
-    <option value="One-time">One-time payment</option>
-    <option value="Weekly">Weekly storage</option>
-    <option value="Monthly">Monthly storage</option>
-  </select>
-</label>
+          <label>
+            Total Storage Fee
+            <input name="storage_fee" type="number" min="0" step="0.01" placeholder="Enter total fee" required class="vault-input">
+          </label>
 
-<label>
-  Date Received
-  <input name="received_at" type="date" required class="vault-input">
-</label>
+          <label>
+            Amount Paid
+            <input name="amount_paid" type="number" min="0" step="0.01" placeholder="Enter amount paid" value="0" required class="vault-input">
+          </label>
 
-<label>
-  Expected Collection Date
-  <input name="expected_collection_date" type="date" class="vault-input">
-</label>
+          <label>
+            Amount Owing
+            <input id="storageBalance" type="text" placeholder="Calculated automatically" readonly class="vault-input">
+          </label>
 
-<label>
-  Payment Due Date
-  <input name="payment_due_date" type="date" class="vault-input">
-</label>
+          <label>
+            Billing Arrangement
+            <select name="billing_cycle" class="vault-input">
+              <option value="One-time">One-time payment</option>
+              <option value="Weekly">Weekly storage</option>
+              <option value="Monthly">Monthly storage</option>
+            </select>
+          </label>
 
-<button type="submit" class="vault-primary">
-  + CREATE STORAGE RECORD
-</button>
+          <label>
+            Date Received
+            <input name="received_at" type="date" required class="vault-input">
+          </label>
 
-</form>
+          <label>
+            Expected Collection Date
+            <input name="expected_collection_date" type="date" class="vault-input">
+          </label>
 
+          <label>
+            Payment Due Date
+            <input name="payment_due_date" type="date" class="vault-input">
+          </label>
 
-      <p id="storageMessage" class="vault-message"></p>
-      <h3>Registered Storage Records</h3>
+          <button type="submit" class="vault-primary">
+            + CREATE STORAGE RECORD
+          </button>
+        </form>
 
-<div class="vault-table">
-  <table>
-    <thead>
-      <tr>
-        <th>Tracking Number</th>
-        <th>Customer</th>
-        <th>Status</th>
-        <th>Storage Fee</th>
-        <th>Amount Paid</th>
-        <th>Amount Owing</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
+        <p id="storageMessage" class="vault-message"></p>
+        <h3>Registered Storage Records</h3>
 
-    <tbody>
-      ${storageRecords
-        .map((record) => {
-          const balance =
-            Number(record.storage_fee || 0) - Number(record.amount_paid || 0);
+        <div class="vault-table-wrap">
+          <table class="vault-table">
+            <thead>
+              <tr>
+                <th>Tracking Number</th>
+                <th>Customer</th>
+                <th>Depositor</th>
+                <th>Weight (kg)</th>
+                <th>Purpose</th>
+                <th>Status</th>
+                <th>Storage Fee</th>
+                <th>Amount Paid</th>
+                <th>Amount Owing</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
 
-          const formatMoney = (amount) =>
-            new Intl.NumberFormat('en-US', {
-              style: 'currency',
-              currency: record.currency || 'USD',
-            }).format(amount);
+            <tbody>
+              ${storageRecords.map((record) => {
+                const balance =
+                  Number(record.storage_fee || 0) - Number(record.amount_paid || 0);
 
-          return `
-          <tr>
-            <td>${escapeHTML(record.tracking_number)}</td>
-            <td>${escapeHTML(record.customer_name)}</td>
-            <td>${escapeHTML(record.status)}</td>
-            <td>${formatMoney(record.storage_fee)}</td>
-            <td>${formatMoney(record.amount_paid)}</td>
-            <td>${formatMoney(balance)}</td>
-            <td>
-            <button
-              type="button"
-              class="vault-primary"
-              onclick="manageStorageRecord('${record.id}')"
-            >
-              MANAGE
-            </button>
-          
-            <button
-              type="button"
-              class="vault-primary"
-              style="background:#b42318;margin-top:6px;"
-              onclick="deleteStorageRecord('${record.id}')"
-            >
-              DELETE
-            </button>
-          </td>
-          </tr>
-        `;
-        })
-        .join('')}
-    </tbody>
-  </table>
-</div>
-    </section>
+                const formatMoney = (amount) =>
+                  new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: record.currency || 'USD',
+                  }).format(amount);
+
+                return `
+                  <tr>
+                    <td>${escapeHTML(record.tracking_number)}</td>
+                    <td>${escapeHTML(record.customer_name)}</td>
+                    <td>${escapeHTML(record.depositor_name || '—')}</td>
+                    <td>${record.item_weight == null ? '—' : escapeHTML(Number(record.item_weight).toFixed(3))}</td>
+                    <td>${escapeHTML(record.storage_purpose || '—')}</td>
+                    <td>${escapeHTML(record.status)}</td>
+                    <td>${formatMoney(record.storage_fee)}</td>
+                    <td>${formatMoney(record.amount_paid)}</td>
+                    <td>${formatMoney(balance)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="vault-primary"
+                        onclick="manageStorageRecord('${record.id}')"
+                      >
+                        MANAGE
+                      </button>
+
+                      <button
+                        type="button"
+                        class="vault-primary"
+                        style="background:#b42318;margin-top:6px;"
+                        onclick="deleteStorageRecord('${record.id}')"
+                      >
+                        DELETE
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+              ${
+                storageRecords.length === 0
+                  ? '<tr><td colspan="10">No storage records have been registered yet.</td></tr>'
+                  : ''
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <section class="vault-section">
         <h2>Create New Shipment</h2>
@@ -423,7 +460,6 @@ async function renderDashboard() {
         </form>
 
         <p id="shipmentMessage" class="vault-message"></p>
-        
       </section>
 
       <section class="vault-section">
@@ -440,46 +476,39 @@ async function renderDashboard() {
                 <th>Action</th>
               </tr>
             </thead>
-            
-<tbody>
-${shipments
-  .map(
-    (s) => `
-      <tr>
-        <td>${escapeHTML(s.tracking_number)}</td>
-        <td>${escapeHTML(s.item_name)}</td>
-        <td>${escapeHTML(s.status)}</td>
-        <td>
-          <button
-            type="button"
-            class="vault-primary"
-            onclick="manageShipment('${s.id}')"
-          >
-            MANAGE
-          </button>
 
-          <button
-            type="button"
-            class="vault-primary"
-            style="background:#b42318;margin-top:6px;"
-            onclick="deleteShipment('${s.id}')"
-          >
-            DELETE
-          </button>
-        </td>
-      </tr>
-    `
-  )
-  .join('')}
-${
-  shipments.length === 0
-    ? `
-      <tr><td colspan="4">No shipments have been registered yet.</td></tr>
-    `
-    : ''
-}
-</tbody>
+            <tbody>
+              ${shipments.map((s) => `
+                <tr>
+                  <td>${escapeHTML(s.tracking_number)}</td>
+                  <td>${escapeHTML(s.item_name)}</td>
+                  <td>${escapeHTML(s.status)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="vault-primary"
+                      onclick="manageShipment('${s.id}')"
+                    >
+                      MANAGE
+                    </button>
 
+                    <button
+                      type="button"
+                      class="vault-primary"
+                      style="background:#b42318;margin-top:6px;"
+                      onclick="deleteShipment('${s.id}')"
+                    >
+                      DELETE
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+              ${
+                shipments.length === 0
+                  ? '<tr><td colspan="4">No shipments have been registered yet.</td></tr>'
+                  : ''
+              }
+            </tbody>
           </table>
         </div>
       </section>
@@ -527,6 +556,7 @@ ${
   document
     .getElementById('storageForm')
     .addEventListener('submit', createStorageRecord);
+
   document.getElementById('logoutBtn').onclick = async () => {
     await supabase.auth.signOut();
     renderLogin();
@@ -625,119 +655,98 @@ window.manageStorageRecord = async (recordId) => {
     <div style="position:fixed;inset:0;background:#0009;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
       <div style="background:white;padding:28px;border-radius:12px;width:100%;max-width:600px;max-height:90vh;overflow:auto;">
         <h2>Edit Storage Record</h2>
-        <p>Tracking Number: <strong>${escapeHTML(
-          record.tracking_number
-        )}</strong></p>
+        <p>Tracking Number: <strong>${escapeHTML(record.tracking_number)}</strong></p>
 
         <form id="storageEditForm">
+
           <label>Customer Name
-            <input name="customer_name" class="vault-input" required value="${escapeHTML(
-              record.customer_name || ''
-            )}">
+            <input name="customer_name" class="vault-input" required value="${escapeHTML(record.customer_name || '')}">
           </label>
 
           <label>Customer Email
-            <input name="customer_email" type="email" class="vault-input" value="${escapeHTML(
-              record.customer_email || ''
-            )}">
+            <input name="customer_email" type="email" class="vault-input" value="${escapeHTML(record.customer_email || '')}">
+          </label>
+
+          <label>Depositor's Full Name
+            <input name="depositor_name" class="vault-input" required value="${escapeHTML(record.depositor_name || '')}">
           </label>
 
           <label>Asset Name
-            <input name="item_name" class="vault-input" required value="${escapeHTML(
-              asset?.item_name || ''
-            )}">
+            <input name="item_name" class="vault-input" required value="${escapeHTML(asset?.item_name || '')}">
+          </label>
+
+          <label>Item Weight (kg)
+            <input name="item_weight" type="number" min="0.001" step="0.001" class="vault-input" required value="${record.item_weight == null ? '' : escapeHTML(record.item_weight)}">
+          </label>
+
+          <label>Purpose of Storage
+            <select name="storage_purpose" class="vault-input" required>
+              <option value="">Select purpose</option>
+              ${storagePurposes.map((purpose) => `
+                <option value="${escapeHTML(purpose)}" ${record.storage_purpose === purpose ? 'selected' : ''}>
+                  ${escapeHTML(purpose)}
+                </option>
+              `).join('')}
+            </select>
           </label>
 
           <label>Quantity
-            <input name="quantity" type="number" min="1" class="vault-input" required value="${Number(
-              asset?.quantity || 1
-            )}">
+            <input name="quantity" type="number" min="1" class="vault-input" required value="${Number(asset?.quantity || 1)}">
           </label>
 
           <label>Asset Description
-            <input name="description" class="vault-input" value="${escapeHTML(
-              asset?.description || ''
-            )}">
+            <input name="description" class="vault-input" value="${escapeHTML(asset?.description || '')}">
           </label>
 
           <label>Storage Status
             <select name="status" class="vault-input">
-              <option value="In Storage" ${
-                record.status === 'In Storage' ? 'selected' : ''
-              }>In Storage</option>
-              <option value="Under Inspection" ${
-                record.status === 'Under Inspection' ? 'selected' : ''
-              }>Under Inspection</option>
-              <option value="Ready for Collection" ${
-                record.status === 'Ready for Collection' ? 'selected' : ''
-              }>Ready for Collection</option>
-              <option value="Collected" ${
-                record.status === 'Collected' ? 'selected' : ''
-              }>Collected</option>
+              <option value="In Storage" ${record.status === 'In Storage' ? 'selected' : ''}>In Storage</option>
+              <option value="Under Inspection" ${record.status === 'Under Inspection' ? 'selected' : ''}>Under Inspection</option>
+              <option value="Ready for Collection" ${record.status === 'Ready for Collection' ? 'selected' : ''}>Ready for Collection</option>
+              <option value="Collected" ${record.status === 'Collected' ? 'selected' : ''}>Collected</option>
             </select>
           </label>
 
           <label>Total Storage Fee
-            <input name="storage_fee" type="number" min="0" step="0.01" class="vault-input" required value="${Number(
-              record.storage_fee || 0
-            )}">
+            <input name="storage_fee" type="number" min="0" step="0.01" class="vault-input" required value="${Number(record.storage_fee || 0)}">
           </label>
 
           <label>Amount Paid
-            <input name="amount_paid" type="number" min="0" step="0.01" class="vault-input" required value="${Number(
-              record.amount_paid || 0
-            )}">
+            <input name="amount_paid" type="number" min="0" step="0.01" class="vault-input" required value="${Number(record.amount_paid || 0)}">
           </label>
 
           <label>Currency
             <select name="currency" class="vault-input">
-              <option value="USD" ${
-                record.currency === 'USD' ? 'selected' : ''
-              }>USD</option>
-              <option value="GBP" ${
-                record.currency === 'GBP' ? 'selected' : ''
-              }>GBP</option>
-              <option value="EUR" ${
-                record.currency === 'EUR' ? 'selected' : ''
-              }>EUR</option>
+              <option value="USD" ${record.currency === 'USD' ? 'selected' : ''}>USD</option>
+              <option value="GBP" ${record.currency === 'GBP' ? 'selected' : ''}>GBP</option>
+              <option value="EUR" ${record.currency === 'EUR' ? 'selected' : ''}>EUR</option>
             </select>
           </label>
 
           <label>Billing Arrangement
             <select name="billing_cycle" class="vault-input">
-              <option value="One-time" ${
-                record.billing_cycle === 'One-time' ? 'selected' : ''
-              }>One-time</option>
-              <option value="Weekly" ${
-                record.billing_cycle === 'Weekly' ? 'selected' : ''
-              }>Weekly</option>
-              <option value="Monthly" ${
-                record.billing_cycle === 'Monthly' ? 'selected' : ''
-              }>Monthly</option>
+              <option value="One-time" ${record.billing_cycle === 'One-time' ? 'selected' : ''}>One-time</option>
+              <option value="Weekly" ${record.billing_cycle === 'Weekly' ? 'selected' : ''}>Weekly</option>
+              <option value="Monthly" ${record.billing_cycle === 'Monthly' ? 'selected' : ''}>Monthly</option>
             </select>
           </label>
 
           <label>Date Received
-            <input name="received_at" type="date" class="vault-input" required value="${
-              record.received_at?.slice(0, 10) || ''
-            }">
+            <input name="received_at" type="date" class="vault-input" required value="${record.received_at?.slice(0, 10) || ''}">
           </label>
 
           <label>Expected Collection Date
-            <input name="expected_collection_date" type="date" class="vault-input" value="${
-              record.expected_collection_date?.slice(0, 10) || ''
-            }">
+            <input name="expected_collection_date" type="date" class="vault-input" value="${record.expected_collection_date?.slice(0, 10) || ''}">
           </label>
 
           <label>Payment Due Date
-            <input name="payment_due_date" type="date" class="vault-input" value="${
-              record.payment_due_date?.slice(0, 10) || ''
-            }">
+            <input name="payment_due_date" type="date" class="vault-input" value="${record.payment_due_date?.slice(0, 10) || ''}">
           </label>
 
           <button class="vault-primary" type="submit">SAVE CHANGES</button>
           <button type="button" id="closeStorageEdit" class="vault-primary">CLOSE</button>
         </form>
+
         <p id="storageEditMessage"></p>
       </div>
     </div>
@@ -754,10 +763,16 @@ window.manageStorageRecord = async (recordId) => {
     const values = new FormData(form);
     const fee = Number(values.get('storage_fee'));
     const paid = Number(values.get('amount_paid'));
+    const weight = Number(values.get('item_weight'));
     const message = document.getElementById('storageEditMessage');
 
     if (paid > fee) {
       message.textContent = 'Amount paid cannot exceed the storage fee.';
+      return;
+    }
+
+    if (!Number.isFinite(weight) || weight <= 0) {
+      message.textContent = 'Please enter a valid item weight greater than zero.';
       return;
     }
 
@@ -768,14 +783,16 @@ window.manageStorageRecord = async (recordId) => {
       .update({
         customer_name: values.get('customer_name'),
         customer_email: values.get('customer_email') || null,
+        depositor_name: values.get('depositor_name'),
+        item_weight: weight,
+        storage_purpose: values.get('storage_purpose'),
         status: values.get('status'),
         storage_fee: fee,
         amount_paid: paid,
         currency: values.get('currency'),
         billing_cycle: values.get('billing_cycle'),
         received_at: values.get('received_at'),
-        expected_collection_date:
-          values.get('expected_collection_date') || null,
+        expected_collection_date: values.get('expected_collection_date') || null,
         payment_due_date: values.get('payment_due_date') || null,
       })
       .eq('id', recordId);
@@ -816,9 +833,15 @@ async function createStorageRecord(event) {
 
   const storageFee = Number(formData.get('storage_fee'));
   const amountPaid = Number(formData.get('amount_paid'));
+  const itemWeight = Number(formData.get('item_weight'));
 
   if (amountPaid > storageFee) {
     message.textContent = 'Amount paid cannot exceed the total storage fee.';
+    return;
+  }
+
+  if (!Number.isFinite(itemWeight) || itemWeight <= 0) {
+    message.textContent = 'Please enter a valid item weight greater than zero.';
     return;
   }
 
@@ -835,10 +858,12 @@ async function createStorageRecord(event) {
       tracking_number: trackingNumber,
       customer_name: formData.get('customer_name'),
       customer_email: formData.get('customer_email') || null,
+      depositor_name: formData.get('depositor_name'),
+      item_weight: itemWeight,
+      storage_purpose: formData.get('storage_purpose'),
       status: 'In Storage',
       received_at: formData.get('received_at'),
-      expected_collection_date:
-        formData.get('expected_collection_date') || null,
+      expected_collection_date: formData.get('expected_collection_date') || null,
       currency: formData.get('currency'),
       storage_fee: storageFee,
       amount_paid: amountPaid,
@@ -917,6 +942,7 @@ async function createShipment(e) {
   showNotification(
     'Shipment created successfully. Tracking number: ' + data.tracking_number
   );
+
   await renderDashboard();
 }
 
@@ -984,9 +1010,7 @@ async function manageShipment(id) {
             <h3>${escapeHTML(update.title)}</h3>
             <p>${escapeHTML(update.location)}</p>
             <p>${escapeHTML(update.description || '')}</p>
-            <small>${escapeHTML(
-              new Date(update.created_at).toLocaleString()
-            )}</small>
+            <small>${escapeHTML(new Date(update.created_at).toLocaleString())}</small>
             <div style="text-align:right;margin-top:12px;">
               <button
                 type="button"
@@ -1020,9 +1044,7 @@ async function manageShipment(id) {
             ]
               .map(
                 (s) => `
-              <option value="${s}" ${
-                  shipment.status === s ? 'selected' : ''
-                }>${s}</option>
+              <option value="${s}" ${shipment.status === s ? 'selected' : ''}>${s}</option>
             `
               )
               .join('')}
@@ -1114,6 +1136,7 @@ window.deleteShipmentUpdate = async (updateId, shipmentId) => {
   await renderDashboard();
   await manageShipment(shipmentId);
 };
+
 function showNotification(message, type = 'success') {
   let notification = document.getElementById('siteNotification');
 
@@ -1136,6 +1159,7 @@ function showNotification(message, type = 'success') {
     notification.classList.remove('show');
   }, 4000);
 }
+
 function escapeHTML(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
